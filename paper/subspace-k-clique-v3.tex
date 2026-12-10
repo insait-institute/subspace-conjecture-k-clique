@@ -1,0 +1,1291 @@
+% Self-contained source. Compile twice with pdfLaTeX, or run latexmk -pdf.
+% Set \paperauthor below to supply the author line for submission.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,needspace}
+\usepackage[margin=1.05in,top=0.98in,bottom=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={A Subspace Conjecture and Polynomial Inapproximability of Parameterized k-Clique},pdfsubject={Finite-field subspaces, network coding, and parameterized complexity}}
+
+\newcommand{\paperauthor}{}
+\newcommand{\F}{\mathbb F}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Wone}{\mathrm{W}[1]}
+\newcommand{\FPT}{\mathrm{FPT}}
+\newcommand{\Pol}{\mathcal P}
+\newcommand{\rowsp}{\operatorname{row}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem*{conjecture}{Subspace conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+%%%%%%%%%%%%%% side remarks
+
+\newcommand{\yijia}[1]{\marginpar{{\bf Yijia}:#1}}
+
+\title{A Subspace Conjecture and Polynomial\\
+Inapproximability of Parameterized $k$-Clique}
+\author{\paperauthor}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{abstract}
+We prove polynomial-factor fixed-parameter inapproximability for
+parameterized $k$-Clique under the minimal complexity assumption
+$\FPT\ne\Wone$. Specifically, for every fixed real number $0<\varepsilon<1$,
+we show that distinguishing \yijia{Removed $K$-partite} graphs of clique number $K$
+from those of clique number less than $K^\varepsilon$ is $\Wone$-hard
+under deterministic $\FPT$ reductions. This rules out deterministic
+$K^{1-\varepsilon}$-factor $\FPT$ approximation algorithms for
+parameterized $k$-Clique unless $\FPT=\Wone$. Whereas earlier
+polynomial-factor lower bounds by Chalermsook et al.\ and by Lin, Ren,
+Sun, and Wang relied on the Exponential Time Hypothesis (ETH) or
+Gap-ETH---hypotheses that have recently been refuted---our result holds
+under the standard and minimal assumption $\FPT\ne\Wone$.
+
+To establish this theorem, we formulate and resolve a finite-geometric
+subspace conjecture inspired by the network-coding construction of Chen,
+Feng, Laekhanukit, and Liu. The conjecture asks whether some $K$ subspaces of
+$\F_q^m$ of bounded dimension $d$ can be chosen so that, from any
+$\ceil{K^{1-1/p}}$ indices, every standard basis vector lies in the sum
+of two corresponding subspaces. We show that this conjecture implies the
+desired hardness result when $d=2$, whereas dimension one cannot reach
+the polynomial-factor inapproximability regime. More generally, for every
+$m\ge 1$ and $R\ge 2$, we construct a finite field $\F_q$ and $q^R$
+indexed subspaces of $\F_q^m$, each of dimension at most $R$, such that
+from any $q+1$ indices, every standard basis vector can be recovered in
+the sum of two corresponding subspaces. We achieve this construction by
+assigning a distinct Frobenius automorphism to each column of a matrix so
+that a collision between polynomial evaluations isolates a prescribed
+coordinate.
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Introduction}\label{sec:intro}
+
+In the parameterized $k$-Clique problem, we are given an undirected graph
+$G$ and a positive integer $k$, and we wish to determine whether $G$
+contains a clique of size $k$. Since the foundational work of Downey and
+Fellows~\cite{DF}, parameterized $k$-Clique has served as the canonical
+$\Wone$-complete problem, playing a role in parameterized complexity
+analogous to that of $3$-SAT in classical $\mathrm{NP}$-completeness. Over
+the past decade, attention has turned to its parameterized approximability:
+given a graph $G$ guaranteed to contain a $k$-clique, can an algorithm
+running in fixed-parameter tractable ($\FPT$) time $f(k)\,|V(G)|^{O(1)}$
+find a clique of size at least $k/a(k)$?
+
+Until recently, the strongest lower bounds relied on fine-grained
+complexity assumptions which are apparently substantially stronger than $\FPT\ne\Wone$.
+Chalermsook et al.~\cite{CCK} proved total $\FPT$ inapproximability---ruling
+out $k^{1-o(1)}$-factor $\FPT$ approximations---assuming the Gap
+Exponential Time Hypothesis (Gap-ETH), and Lin, Ren, Sun, and Wang~\cite{LRSW}
+obtained $k^{1-o(1)}$-factor hardness assuming ETH. However, both ETH and
+Gap-ETH have recently been refuted via subexponential-time algorithms for
+$3$-SAT~\cite{Ope26,Ant26} (currently undergoing community
+verification). Even independently of those refutations, basing
+parameterized hardness of approximation on the minimal assumption
+$\FPT\ne\Wone$---which is believed to be strictly weaker than ETH and remains unaffected
+by subexponential-time $3$-SAT algorithms---has long been a central goal in
+parameterized complexity~\cite{Lin,KK,CFLL,MSH}. Under $\FPT\ne\Wone$
+alone, prior work had established hardness for every constant factor~\cite{Lin}
+and for subpolynomial factors $k^{o(1)}$~\cite{KK,CFLL}, leaving
+polynomial-factor inapproximability open.
+
+In this paper, we bridge the gap from $k^{o(1)}$ to $k^{1-\varepsilon}$
+for every constant $\varepsilon>0$ under $\FPT\ne\Wone$, via a
+self-reduction of the parameterized $k$-Clique problem.
+
+\begin{theorem}[Polynomial-factor inapproximability of parameterized \texorpdfstring{$k$}{k}-Clique]\label{thm:hard}
+For every fixed real number $0<\varepsilon<1$, distinguishing $\omega(H)=K$
+from $\omega(H)<K^\varepsilon$ on $K$-partite graphs is $\Wone$-hard
+under deterministic $\FPT$ reductions, parameterized by $K$.
+Consequently, a deterministic $K^{1-\varepsilon}$-factor $\FPT$
+approximation algorithm for parameterized $k$-Clique implies
+$\FPT=\Wone$.
+\end{theorem}
+
+To prove Theorem~\ref{thm:hard}, we isolate a purely finite-geometric
+problem suggested by the \emph{network-coding} construction of Chen, Feng,
+Laekhanukit, and Liu~\cite{CFLL}. Suppose that a \emph{sender} holds $m$ symbols
+$z_1,\ldots,z_m$ over a finite field $\F_q$, and each \emph{site} $x\in [K]$
+stores the linear combinations $\sum_{i=1}^m u_i z_i$ as $u$ ranges
+over a basis of a \yijia{I removed: local, which seems to be nonstandard.} subspace $U_x\le \F_q^m$\yijia{Should $U_x\le \F_q^m$ be $U_x\subseteq \F_q^m$?}. Two sites $x$ and $y$
+can recover $z_i$ by a linear computation precisely when
+$e_i\in U_x+U_y$, where $e_i$ denotes the $i$th standard basis vector
+of $\F_q^m$. We seek low-dimensional subspaces such that, even after
+all but a small fraction of the $K$ sites are erased, \emph{every}
+symbol $z_i$ remains recoverable from some pair of surviving sites.
+If such subspaces exist with dimension at most two, then the
+network-coding framework yields $k^{1-\varepsilon}$-factor
+inapproximability for parameterized $k$-Clique under $\FPT\ne\Wone$.
+Thus, we formalize and raise the following conjecture.
+
+\begin{conjecture}
+There exist integers $d\ge 1$ and $p\ge 2$ such that, for every
+$m\ge 2$, one can find a finite field $\F_q$, an integer $K\ge m^2$, and
+an indexed family of subspaces $U_1,\ldots,U_K\le \F_q^m$ with
+$\dim_{\F_q} U_x\le d$ for each $x\in [K]$ such that, for every subset
+$S\subseteq [K]$ with $|S|\ge\ceil{K^{1-1/p}}$ and every coordinate
+$i\in [m]$, there exist distinct indices $x,y\in S$ with
+$e_i\in U_x+U_y$.
+\end{conjecture}
+
+In this formulation, each index $x\in [K]$ corresponds to a site, and
+distinct indices are permitted to be assigned the same subspace.
+We prove the following quantitative form of the conjecture.
+
+\begin{theorem}[Two-site coordinate recovery]\label{thm:main}
+For all integers $m\ge 1$, $R\ge 2$, and $Q\ge 2$, one can construct
+deterministically a finite field $\F_q$ of characteristic two with
+$q\ge Q$ and an indexed family $(U_x)_{x\in \F_q^R}$ of subspaces of
+$\F_q^m$, each of dimension at most $R$, such that whenever
+$S\subseteq \F_q^R$ satisfies $|S|>q$,
+\begin{equation}\label{eq:goal}
+  \text{for every } i\in[m] \text{ there exist distinct } x,y\in S
+  \text{ with } e_i\in U_x+U_y.
+\end{equation}
+In particular, the subspace conjecture holds with $d=2$ and $p=3$.
+\end{theorem}
+
+When $R=2$, there are $K=q^2$ sites and Theorem~\ref{thm:main} requires
+only $\sqrt{K}+1$ survivors. For general $R$, the threshold is
+$K^{1/R}+1$ survivors, while the field size $q$ grows with the ambient
+dimension $m$. Section~\ref{sec:width} shows that allowing dimension two
+at each site is essential, as the conjecture fails when $d=1$.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Technical overview}\label{sec:overview}
+
+We first briefly review the network-coding framework and then show how
+Theorem~\ref{thm:main} yields a polynomial-factor gap of $K$-Clique from the Multicolor
+$r$-Clique problem. Recall that Multicolor $r$-Clique asks for the existence of an $r$-clique in an input $r$-partite graph where each partition is a distinct color class of vertices.
+We next explain how one-dimensional schemes inherently stall at subpolynomial gaps and how our reduction avoids combinatorial Sidon sets. Finally, we
+describe the algebraic construction that breaks the one-dimensional barrier.
+
+\paragraph{The network-coding framework for gap Clique.}
+Our reduction builds on the network-coding paradigm of Chen et
+al.~\cite{CFLL}. Given an instance of Multicolor $r$-Clique, it produces
+a $K$-partite gap $K$-Clique instance $H$ by encoding the $r$ vertices of a
+purported clique as $r$ secret symbols $z_1,\ldots,z_r$ in a vector space
+over a finite extension field of $\F_q$.
+Each of the $K$ parts of $H$ corresponds to a \emph{site} $x$, equipped
+with a subspace $W_x\le\F_q^r$ of coefficient vectors; each vector
+$u=(u_1,\ldots,u_r)\in W_x$ represents the linear combination
+$\sum_{i=1}^r u_i z_i$ of the secret symbols. A vertex (or \emph{label})
+in part $x$ specifies a candidate linear assignment to these combinations---that
+is, an $\F_q$-linear map on $W_x$---augmented with low-degree polynomial
+data to enforce consistency across sites.
+Two labels at distinct sites $x$ and $y$ are joined by an edge in
+$H$ if their assignments are consistent and, whenever the
+combined subspace $W_x+W_y$ contains two distinct standard basis vectors
+$e_i$ and $e_j$, the decoded symbols $z_i$ and $z_j$ correspond to
+adjacent vertices in color classes $i$ and $j$. In the \textsf{Yes-Case},
+a multicolor $r$-clique induces a single global linear assignment and
+hence a clique of size $K$ in $H$. In the \textsf{No-Case}, any clique
+in $H$ occupying a set $S$ of sites large enough to enforce global
+consistency and to recover every pair $\{e_i,e_j\}$ ($i\ne j$) inside
+some pairwise sum $W_x+W_y$ ($x,y\in S$) would certify a multicolor
+$r$-clique, which bounds $\omega(H)$ from above.
+
+\paragraph{The $q^{r-1}$ bottleneck of one-dimensional schemes.}
+In the original deterministic reduction of Chen et al.~\cite{CFLL}, each
+site $u\in\F_q^r$ stores a single linear combination
+$T(u)=\sum_{i=1}^r u_i z_i$ of the $r$ symbols, which corresponds to a
+one-dimensional subspace ($d=1$). Although two sites $u$ and $v$ reveal
+$T(u-v)$, the $q^{r-1}$ sites lying in the hyperplane defined by $u_i=0$ expose no
+information about $z_i$, even collectively. Their reduction therefore
+achieves $\omega(H)=q^r$ in the \textsf{Yes}-case versus
+$\omega(H)\le q^{r-1}$ in the \textsf{No}-case, yielding a gap of only
+$q=K^{1/r}$, which is subpolynomial in $K$ as $r$ grows. In
+Section~\ref{sec:width} (Proposition~\ref{prop:widthone}), we prove via
+an entropy argument that this obstruction is inherent to dimension one:
+for \emph{any} family of subspaces of dimension at most one over
+\emph{any} finite field, the subspace conjecture fails for every fixed
+$p$. Reaching a polynomial gap therefore requires sites of dimension
+$d\ge 2$ whose linear dependencies cannot collapse onto coordinate
+hyperplanes.
+
+\paragraph{Replacing linear Sidon sets with tags and interpolation.}
+In the one-dimensional construction of Chen et al.~\cite{CFLL}, each site
+$u$ exposes only a single linear combination ($d=1$), so a pair of sites
+$(u,v)$ reveals only one difference vector $u-v$. To prevent different
+pairs of sites from inducing accidental linear dependencies or ambiguous
+decodings across the $r$ color classes, their reduction embeds the sites
+into a \emph{linear Sidon set}---a set whose pairwise sums and differences
+are all distinct---which severely limits the number of sites and restricts
+the gap to $k^{o(1)}$. In our reduction, two algebraic ingredients
+replace linear Sidon sets entirely. First, Theorem~\ref{thm:main} and
+Lemma~\ref{lem:pair} directly isolate the exact standard basis vectors
+$e_i$ and $e_j$ inside $W_x+W_y$ for every pair $1\le i<j\le r$, rather
+than encoding edges through distinct difference vectors. Second,
+site-specific evaluation tags $s_x\in E$ and Lagrange interpolation
+(Lemma~\ref{lem:cons}) force any $r$ occupied sites to agree with a
+single global linear map $T:\F_q^r\to\Pol$, eliminating the need for
+combinatorial collision-avoidance among site vectors.
+
+\paragraph{From the subspace theorem to a polynomial clique gap.}
+To lift the network-coding framework from a subpolynomial gap to an
+arbitrary polynomial gap, we instantiate the site subspaces using
+Theorem~\ref{thm:main}. Set $m=\binom{r}{2}$ so that each standard basis
+vector $f_{ij}$\yijia{Define $f_{ij}$?} of $\F_q^m$ indexes a pair $1\le i<j\le r$ of color
+classes of an input $r$-partite graph. Applying Theorem~\ref{thm:main} (with $Q\ge r$) yields a finite
+field $\F_q$ and an indexed family of subspaces $U_x\le\F_q^m$ for
+$x\in\F_q^R$ ($K=q^R$), each of dimension at most $R$, such that every
+set of $q+1$ sites recovers every coordinate $f_{ij}$ inside some
+pairwise sum $U_x+U_y$.
+
+To turn coordinate recovery into a test of whether chosen vertices from
+different color classes are adjacent, we project each $U_x$ onto $\F_q^r$
+via the two endpoint maps $\pi_1(f_{ij})=e_i$ and $\pi_2(f_{ij})=e_j$,
+forming the subspaces $W_x=\pi_1(U_x)+\pi_2(U_x)\le\F_q^r$ of dimension
+at most $2R$. Whenever $f_{ij}\in U_x+U_y$, applying $\pi_1$ and $\pi_2$
+exposes \emph{both} $e_i$ and $e_j$ inside the same pairwise sum
+$W_x+W_y$ (Lemma~\ref{lem:pair}). Thus any $q+1$ sites jointly cover
+every pair of color classes via pairwise sums, enabling two labels at
+those sites to check whether their decoded vertices in classes $i$ and
+$j$ are adjacent. To ensure that different pairs of sites agree on a
+single underlying $r$-tuple of vertices, each label at site $x$ carries
+both a local linear map $B_x:W_x\to\Pol$ into polynomials of degree less
+than $r$ and an evaluation vector $g_x$ at a site-specific tag $s_x$.
+Pairwise edge constraints ensure that any $r$ mutually consistent labels
+uniquely determine a global linear map $T:\F_q^r\to\Pol$ via Lagrange
+interpolation (Lemma~\ref{lem:cons}). Consequently, any clique of size
+$q+1$ in $H$ pins down one global map $T$ whose pairwise decodings
+certify all $\binom{r}{2}$ edges of a multicolor $r$-clique
+(Theorem~\ref{thm:gap}). Choosing $R>1/\varepsilon$ yields
+$\omega(H)=K=q^R$ in the \textsf{Yes}-case versus
+$\omega(H)\le q<K^\varepsilon$ in the \textsf{No}-case.
+
+\paragraph{Constructing the subspaces via Frobenius-twisted polynomials.}
+To decouple the gap exponent from $r$ and prove Theorem~\ref{thm:main},
+we index the $K=q^R$ sites by vectors $x=(x_0,\ldots,x_{R-1})\in\F_q^R$,
+identified with the degree-$(<R)$ polynomials
+$P_x(Z)=\sum_{u=0}^{R-1} x_u Z^u$. We work over the binary extension
+field $\F_q=\F_{2^L}$, where $L=\prod_{i=1}^m \ell_i$ is a product of
+distinct primes $\ell_i\ge R$. Each coordinate $i\in[m]$ is assigned an
+element $a_i\in\F_{2^{\ell_i}}\setminus\F_2$ together with the field
+automorphism $\sigma_i=\phi^{L/\ell_i}$, where $\phi(z)=z^2$ is the
+Frobenius map. Because the primes $\ell_1,\ldots,\ell_m$ are distinct,
+every automorphism $\sigma_j$ with $j\ne i$ fixes the subfield
+$\F_{2^{\ell_i}}$ pointwise, whereas $\sigma_i$ acts cyclically on an
+orbit of $\ell_i\ge R$ distinct conjugates of $a_i$.
+
+At site $x$, we define $U_x\le\F_q^m$ as the row space of the $R\times m$
+matrix $M_x$ whose $(u,j)$ entry is $\sigma_j(x_u)$. Given any $q+1$
+sites in $\F_q^R$ and any target coordinate $i\in[m]$, the pigeonhole
+principle produces two distinct sites $x$ and $y$ with $P_x(a_i)=P_y(a_i)$.
+Their difference $h=x-y$ yields a nonzero polynomial $P_h$ of degree less
+than $R$ vanishing at $a_i$. Since $\deg P_h < R \le \ell_i$, the cyclic
+$\sigma_i$-orbit of $a_i$ cannot consist entirely of roots of $P_h$; we
+may therefore choose a root $b$ in this orbit whose predecessor
+$\sigma_i^{-1}(b)$ is a nonroot. Taking the linear combination of the
+rows of $M_h=M_x-M_y$ weighted by $1,b,\ldots,b^{R-1}$ produces a vector
+in $U_x+U_y$ whose $j$-th coordinate is $\sum_{u=0}^{R-1} b^u\sigma_j(h_u)$.
+For every $j\ne i$, the automorphism $\sigma_j$ fixes $b\in\F_{2^{\ell_i}}$,
+so this coordinate collapses to $\sigma_j(P_h(b))=0$; for $j=i$, it
+equals $\sigma_i(P_h(\sigma_i^{-1}(b)))\ne 0$, isolating $e_i$. In the
+base case $R=2$, the level sets $x_0+a_i x_1=c$ are simply
+parallel lines in $\F_q^2$, and adding $a_i$ times the second row of
+$M_h$ to the first immediately isolates $e_i$.
+
+\paragraph{Relation to Reed--Muller codes.}
+The network-coding framework closely parallels algebraic reductions based
+on Reed--Muller codes. In the one-dimensional scheme of Chen et
+al.~\cite{CFLL}, each site $u\in\F_q^r$ stores the linear evaluation
+$\sum_{i=1}^r u_i z_i$, which is a codeword symbol of the first-order
+Reed--Muller code $\mathrm{RM}_q(1,r)$; its subpolynomial gap stems from
+the fact that the ambient dimension equals $r$, allowing $q^{r-1}$ sites
+on a coordinate hyperplane to hide $z_i$. A natural attempt to decouple
+the domain size $K=q^R$ from $r$ is to encode the $r$ symbols as the
+coefficients of an $R$-variate polynomial of higher degree $\Delta$ and
+evaluate it on $\F_q^R$ (an $\mathrm{RM}_q(\Delta,R)$ encoding). However,
+each evaluation $\sum_{|\alpha|\le\Delta} x^\alpha z_\alpha$ remains a
+single linear combination of the secret symbols ($d=1$), so
+Proposition~\ref{prop:widthone} rules out two-site coordinate recovery
+for any choice of $\Delta$; standard Reed--Muller decoding along lines
+requires querying $\Delta+1$ points simultaneously rather than checking
+pairwise edges in a graph.
+Our construction preserves the constant-dimensional grid $\F_q^R$ of
+Reed--Muller codes, but replaces scalar polynomial evaluations with
+constant-dimensional subspaces of Frobenius-twisted linear forms, obtained
+simply by raising the site coordinates to suitable powers of two. Whereas
+Reed--Muller decoding relies on querying $\Delta+1$ collinear points,
+these twisted subspaces isolate every coordinate from pairwise sums alone.
+
+\subsection{Related work}\label{sec:related}
+
+Lin~\cite{Lin} gave the first $\Wone$-hardness proof for approximating
+parameterized $k$-Clique within any constant factor. Karthik C.~S. and
+Khot~\cite{KK} subsequently obtained $k^{o(1)}$-factor hardness under
+$\FPT\ne\Wone$ via Hadamard list decoding and a randomized reduction, and
+Chen, Feng, Laekhanukit, and Liu~\cite{CFLL} achieved a deterministic
+$k^{o(1)}$-factor reduction using network coding and linear Sidon sets;
+they also asked how far gap-producing clique self-reductions can be
+pushed~\cite[\S7 of the full version]{CFLL}.
+
+Stronger $k^{1-o(1)}$-factor lower bounds were previously known only
+under stronger assumptions. Under Gap-ETH and ETH, Chalermsook et
+al.~\cite{CCK} and Lin, Ren, Sun, and Wang~\cite{LRSW} proved
+$k^{1-o(1)}$-factor inapproximability, though both hypotheses have
+recently been called into question by subexponential-time $3$-SAT
+algorithms~\cite{Ope26,Ant26}. Independently, Karthik C.~S. and
+Khot~\cite{MSH} introduced the Maximum Span Hypothesis---a computational
+assumption asserting the hardness of finding many input vectors inside a
+low-dimensional subspace---and derived near-optimal parameterized
+inapproximability from it. By contrast, our subspace conjecture is an
+unconditional finite-geometric theorem proved solely via finite-field
+algebra, yielding $k^{1-\varepsilon}$-factor inapproximability directly
+from $\FPT\ne\Wone$.
+
+Finally, using elements of distinct prime degrees over $\F_2$ to
+separate evaluation points also appears in Reed--Solomon decoding
+algorithms~\cite{TYB}, where Galois automorphisms act on evaluation
+points rather than on polynomial coefficients.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Preliminaries}\label{sec:prelim}
+
+In this section, we fix notation and review standard terminology for
+finite fields, vector spaces, and parameterized complexity.
+
+\paragraph{Notation and finite fields.}
+For an integer $m\ge 1$, we write $[m]=\{1,\ldots,m\}$. All graphs in
+this paper are finite, simple, and undirected. For a graph $G=(V,E)$, we
+denote its clique number---the maximum number of vertices that are pairwise
+adjacent in $G$---by $\omega(G)$.
+
+For a prime power $q$, we denote by $\F_q$ the finite field of order
+$q$. In characteristic two, the map $\phi:\F_{2^L}\to\F_{2^L}$ defined by
+$\phi(z)=z^2$ is the \emph{Frobenius automorphism} of $\F_{2^L}$; its
+fixed field is $\F_2$, and for every divisor $\ell\mid L$, the unique
+subfield of $\F_{2^L}$ of order $2^\ell$ is
+$\F_{2^\ell}=\{z\in\F_{2^L}:\phi^\ell(z)=z\}$. For a field $\F_q$, we
+write $e_1,\ldots,e_m$ for the standard basis of $\F_q^m$. For an
+$R\times m$ matrix $M$ over $\F_q$, its row space $\rowsp_{\F_q}(M)$ is
+the $\F_q$-linear subspace of $\F_q^m$ spanned by its rows. Given an
+extension field $E\supseteq \F_q$ and an integer $r\ge 1$, we write
+\[
+  \Pol = E[Z]_{<r} = \left\{\sum_{j=0}^{r-1} c_j Z^j : c_0,\ldots,c_{r-1}\in E\right\}
+\]
+for the $E$-vector space of univariate polynomials over $E$ of degree
+strictly less than $r$.
+
+\paragraph{Parameterized complexity and reductions.}
+A \emph{parameterized problem} is a language $L\subseteq\Sigma^*\times\N$,
+where for an instance $(x,k)\in\Sigma^*\times\N$, the integer $k$ is the
+\emph{parameter}. Such a problem is \emph{fixed-parameter tractable} (in
+$\FPT$) if there exist a computable function $f:\N\to\N$, a constant
+$c>0$, and a deterministic algorithm deciding whether $(x,k)\in L$ in time
+$f(k)\,|x|^c$. A \emph{deterministic $\FPT$ reduction} from a
+parameterized problem $L_1$ to a parameterized problem $L_2$ is a
+deterministic algorithm mapping any instance $(x,k)$ of $L_1$ to an
+instance $(x',k')$ of $L_2$ in time $f(k)\,|x|^c$ (for a computable
+function $f$ and constant $c>0$) such that $(x,k)\in L_1$ if and only if
+$(x',k')\in L_2$, and $k'\le g(k)$ for some computable function
+$g:\N\to\N$. A parameterized problem is $\Wone$-hard if every problem in
+the class $\Wone$ admits a deterministic $\FPT$ reduction to it; it is
+standard that $\FPT=\Wone$ if and only if some $\Wone$-hard problem lies
+in $\FPT$~\cite{DF}.
+
+\paragraph{Parameterized $k$-Clique and $\FPT$ inapproximability.}
+We next recall the decision, multicolored, and gap variants of parameterized
+$k$-Clique.
+
+\begin{definition}[Parameterized $k$-Clique and multicolored $r$-Clique]\label{def:clique}
+In \emph{parameterized $k$-Clique}, the input is a graph $G$ together
+with a positive integer parameter $k$, and the task is to decide whether
+$\omega(G)\ge k$. In \emph{parameterized multicolored $r$-Clique}, the input
+is an $r$-partite graph $G=(V_1\sqcup\cdots\sqcup V_r, E)$ whose vertex
+set is partitioned into $r$ independent sets (color classes)
+$V_1,\ldots,V_r$, with parameter $r$; the task is to decide whether
+$G$ contains a \emph{multicolored $r$-clique}, namely a clique of size $r$
+containing one vertex from each class $V_i$.
+\end{definition}
+
+Exact parameterized $k$-Clique and parameterized multicolored $r$-Clique are
+both $\Wone$-complete~\cite{DF}. To formalize hardness of approximation
+without ambiguity, we define both $\FPT$ approximation algorithms and
+$\FPT$ gap problems.
+
+\begin{definition}[$\FPT$ approximation and gap problems for $k$-Clique]\label{def:fptapprox}
+Let $a:\N\to [1,\infty)$ be a function satisfying $a(k)\le k$ for all
+$k\ge 1$. A deterministic \emph{$a(k)$-factor $\FPT$ approximation
+algorithm} for parameterized $k$-Clique is a deterministic algorithm that,
+given a graph $G$ on $n$ vertices and an integer $k\ge 1$, runs in
+time $f(k)n^c$ (for a computable function $f$ and a constant $c>0$
+independent of $k$) and, whenever $\omega(G)\ge k$, outputs a clique in
+$G$ of size at least $\ceil{k/a(k)}$.
+
+Given a function $\gamma:\N\to [1,\infty)$ with $\gamma(K)\le K$, the
+\emph{$(\gamma(K),K)$-gap $k$-Clique problem} on $K$-partite graphs
+is the promise problem in which the input is a $K$-partite graph $H$
+parameterized by $K$, yes instances satisfy $\omega(H)=K$, and no
+instances satisfy $\omega(H)<\gamma(K)$.
+\end{definition}
+
+Any deterministic $a(K)$-factor $\FPT$ approximation algorithm for
+parameterized $k$-Clique immediately solves the $(\ceil{K/a(K)},K)$-gap
+$k$-Clique problem in $\FPT$ time: on a yes instance ($\omega(H)=K$)
+it returns a clique of size at least $\ceil{K/a(K)}$, whereas on a no
+instance ($\omega(H)<\ceil{K/a(K)}$) no clique of that size exists, and
+verifying whether a returned vertex subset forms a clique takes $O(K^2)$
+time.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Proof of the subspace conjecture}\label{sec:proof}
+
+To prove Theorem~\ref{thm:main}, we construct an indexed family of
+subspaces $U_x\le\F_q^m$ ($x\in\F_q^R$) by viewing each site
+$x=(x_0,\ldots,x_{R-1})\in\F_q^R$ as the coefficient vector of a
+polynomial
+\[
+ P_x(Z)=\sum_{u=0}^{R-1} x_u Z^u
+\]
+of degree less than $R$. Each subspace $U_x$ will be defined as the
+row space of an $R\times m$ matrix $M_x$ over $\F_q$ whose entries depend
+additively on $x$. Consequently, for any two sites $x,y\in\F_q^R$ with
+difference $h=x-y$, we have $M_h=M_x-M_y$, and therefore every linear
+combination of the rows of $M_h$ lies in $U_x+U_y$. Our goal is to ensure
+that whenever a subset $S\subseteq\F_q^R$ has size $|S|>q$, for every
+target coordinate $i\in[m]$ we can find two distinct sites $x,y\in S$
+such that the $i$th standard basis vector $e_i$ lies in $\rowsp_{\F_q}(M_h)$.
+
+Finding a row combination of $M_h$ equal to $e_i$ requires a single
+$\F_q$-linear functional on $\F_q^R$ to annihilate all $m-1$ columns
+$j\ne i$ of $M_h$ simultaneously while leaving column~$i$ nonzero. Over
+$\F_q$-linear maps this is impossible once $m>R$, because generic
+columns in $\F_q^R$ span the entire space. To break this linear
+dependence, we work over a binary extension field $\F_q=\F_{2^L}$ whose
+degree $L=\prod_{i=1}^m \ell_i$ is a product of distinct primes
+$\ell_i\ge R$, and twist the $j$th column of $M_x$ by the Galois
+automorphism $\sigma_j=\phi^{L/\ell_j}$ fixing the subfield
+$\F_{2^{L/\ell_j}}$. Because the primes $\ell_1,\ldots,\ell_m$ are
+distinct, the prime-degree subfield $\F_{2^{\ell_i}}$ is fixed pointwise
+by every $\sigma_j$ with $j\ne i$, whereas $\sigma_i$ acts cyclically on
+an orbit of size $\ell_i\ge R$ inside $\F_{2^{\ell_i}}$.
+
+This algebraic decoupling converts an evaluation collision into coordinate
+isolation in three steps:
+\begin{enumerate}
+\item \textbf{Collision via the pigeonhole principle.} Fix a target
+coordinate $i\in[m]$ and choose an element $a_i\in\F_{2^{\ell_i}}\setminus\F_2$.
+Because $P_x(a_i)$ takes at most $q$ values as $x$ ranges over $S$ and
+$|S|>q$, there exist distinct sites $x,y\in S$ with $P_x(a_i)=P_y(a_i)$.
+Their difference $h=x-y\ne 0$ yields a nonzero polynomial $P_h=P_x-P_y$
+of degree less than $R$ satisfying $P_h(a_i)=0$.
+
+\item \textbf{Boundary root via the root bound.} Since $\deg P_h<R\le\ell_i$,
+$P_h$ has at most $R-1$ roots and therefore cannot vanish at all $\ell_i$
+elements of the $\sigma_i$-orbit of $a_i$. Stepping along this cyclic
+orbit from the root $a_i$, we obtain an element $b$ in the orbit such
+that $P_h(b)=0$ while its predecessor $\sigma_i^{-1}(b)$ satisfies
+$P_h(\sigma_i^{-1}(b))\ne 0$.
+
+\item \textbf{Selective annihilation via row weighting.} Weighting the
+rows of $M_h$ by $1,b,\ldots,b^{R-1}$ produces a vector in $U_x+U_y$
+whose $j$th entry is $\sum_{u=0}^{R-1} b^u\sigma_j(h_u)$. For every
+$j\ne i$, the invariance $\sigma_j(b)=b$ collapses this sum to
+$\sigma_j(P_h(b))=0$; for $j=i$, rewriting $b=\sigma_i(\sigma_i^{-1}(b))$
+yields $\sigma_i(P_h(\sigma_i^{-1}(b)))\ne 0$, isolating $e_i$.
+\end{enumerate}
+Figure~\ref{fig:geometry} illustrates this mechanism geometrically,
+tracing how an evaluation collision produces the standard basis vector
+$e_i$.
+
+\begin{lemma}[Automorphisms for individual coordinates]\label{lem:fields}
+Given integers $m\ge 1$, $R\ge 2$, and $Q\ge 2$, one can
+deterministically construct a finite field $\F_q$ with $q\ge Q$,
+subfields $D_1,\ldots,D_m\subseteq \F_q$, elements $a_i\in D_i$, and
+automorphisms $\sigma_1,\ldots,\sigma_m$ of $\F_q$ such that:
+\begin{enumerate}
+\item $\sigma_j(z)=z$ for every $z\in D_i$ whenever $j\ne i$; and
+\item for every $i\in[m]$, the $\sigma_i$-orbit
+$\{\sigma_i^t(a_i) : t\ge 0\}$ lies inside $D_i$ and consists of at
+least $R$ distinct elements.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $\ell_1<\cdots<\ell_m$ be the $m$ smallest primes satisfying
+$\ell_1\ge\max\{R,\ceil{\log_2 Q}\}$, and set
+\[
+ L=\prod_{i=1}^m \ell_i \qquad\text{and}\qquad q=2^L.
+\]
+Since $\ell_1\ge\ceil{\log_2 Q}$, we have $q=2^L\ge 2^{\ell_1}\ge Q$.
+Let $\phi:\F_q\to\F_q$ be the Frobenius automorphism $\phi(z)=z^2$ of
+$\F_q=\F_{2^L}$, whose order is $L$. For each $i\in [m]$, since $\ell_i$
+divides $L$, the field $\F_q$ contains a unique subfield $D_i=\F_{2^{\ell_i}}$
+of order $2^{\ell_i}$, characterized as the fixed field of $\phi^{\ell_i}$:
+\[
+ D_i = \{z\in\F_q : z^{2^{\ell_i}} = z\} = \{z\in\F_q : \phi^{\ell_i}(z)=z\}.
+\]
+Choose an arbitrary element $a_i\in D_i\setminus\F_2$ (which exists
+because $|D_i|=2^{\ell_i}\ge 2^R\ge 4>2$), and define the automorphism
+\[
+ \sigma_i = \phi^{L/\ell_i}.
+\]
+
+We verify both properties in turn:
+\begin{enumerate}
+\item \textbf{Pointwise invariance for $j\ne i$.} Suppose $j\ne i$.
+Because $L$ is the product of $\ell_1,\ldots,\ell_m$, the prime $\ell_i$
+divides the integer $L/\ell_j$. Writing $L/\ell_j = c\,\ell_i$ for an
+integer $c\ge 1$, we have $\sigma_j = (\phi^{\ell_i})^c$. Since
+$\phi^{\ell_i}$ fixes every element of $D_i$, it follows that
+$\sigma_j(z)=z$ for all $z\in D_i$.
+
+\item \textbf{Orbit length for $j=i$.} Consider the restriction of $\phi$
+to $D_i$. Since $D_i=\F_{2^{\ell_i}}$ is a Galois extension of $\F_2$ of
+prime degree $[D_i:\F_2]=\ell_i$, its Galois group
+$\operatorname{Gal}(D_i/\F_2)$ is cyclic of prime order $\ell_i$,
+generated by $\phi|_{D_i}$. Because $\ell_1,\ldots,\ell_m$ are distinct
+primes, $\ell_i$ does not divide $L/\ell_i$, so $\gcd(L/\ell_i,\ell_i)=1$.
+Hence $\sigma_i|_{D_i}=(\phi|_{D_i})^{L/\ell_i}$ also generates
+$\operatorname{Gal}(D_i/\F_2)$ and preserves $D_i$ setwise.
+
+Furthermore, because $[D_i:\F_2]=\ell_i$ is prime, there are no proper
+intermediate fields strictly between $\F_2$ and $D_i$. Since
+$a_i\in D_i\setminus\F_2$, the simple extension $\F_2(a_i)$ must equal
+all of $D_i$. Consequently, any automorphism in $\operatorname{Gal}(D_i/\F_2)$
+that fixes $a_i$ fixes all of $D_i$ and must be the identity. Thus the
+$\ell_i$ automorphisms $\mathrm{id}_{D_i},\sigma_i|_{D_i},\ldots,\sigma_i^{\ell_i-1}|_{D_i}$
+map $a_i$ to $\ell_i$ pairwise distinct elements of $D_i$. Therefore the
+$\sigma_i$-orbit of $a_i$ is contained in $D_i$ and has size $\ell_i\ge R$.
+\end{enumerate}
+Finally, an irreducible polynomial of degree $L$ over $\F_2$ (and hence
+an explicit representation of $\F_q$, the subfields $D_i$, the elements
+$a_i$, and the maps $\sigma_i$) can be found deterministically by finite
+search in time bounded purely by a function of $m$, $R$, and $Q$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!65,rounded corners=2pt,inner xsep=6pt,
+    inner ysep=5pt,align=center,font=\small,text width=5.4cm},
+  arr/.style={-{Stealth[length=4.5pt]},line width=0.55pt,draw=black!80}]
+\node[box,minimum height=1.28cm] (orbit) at (-3.1,0)
+  {An orbit of $\ell_i\ge R$ points,\\fixed pointwise by every $\sigma_j$, $j\ne i$};
+\node[box,minimum height=1.28cm] (coll) at (3.1,0)
+  {A collision at $a_i$ among $q+1$ sites\\gives $P_h(a_i)=0$, $P_h\ne 0$, $\deg P_h<R$.};
+\node[box,text width=8.6cm] (root) at (0,-2.05)
+  {Choose a root $b$ immediately following a nonroot on the orbit.};
+\node[box,text width=9.1cm] (vec) at (0,-3.53)
+  {The row weights $1,b,\ldots,b^{R-1}$ produce\\a nonzero scalar multiple of $e_i$.};
+\draw[arr] (orbit.south) -- ([xshift=-20mm]root.north);
+\draw[arr] (coll.south) -- ([xshift=20mm]root.north);
+\draw[arr] (root.south) -- (vec.north);
+\end{tikzpicture}
+\caption{Recovery of a prescribed coordinate $i$. An evaluation collision
+produces a root, and the automorphism orbit supplies the row coefficients
+that isolate $e_i$.}\label{fig:geometry}
+\end{figure}
+
+We now combine Lemma~\ref{lem:fields} with the pigeonhole principle to
+prove Theorem~\ref{thm:main}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $\F_q$, $D_1,\ldots,D_m$, $a_1,\ldots,a_m$, and
+$\sigma_1,\ldots,\sigma_m$ be given by Lemma~\ref{lem:fields}. For each
+site $x=(x_0,\ldots,x_{R-1})\in \F_q^R$, define the $R\times m$ matrix
+$M_x$, its row space $U_x\le \F_q^m$, and the associated polynomial
+$P_x\in \F_q[Z]$ by
+\[
+ M_x=\bigl(\sigma_j(x_u)\bigr)_{\substack{0\le u<R\\1\le j\le m}},
+ \qquad U_x=\rowsp_{\F_q}(M_x),
+ \qquad P_x(Z)=\sum_{u=0}^{R-1} x_u Z^u.
+\]
+Since $M_x$ has $R$ rows, we immediately have $\dim_{\F_q} U_x\le R$ for
+every $x\in\F_q^R$. Furthermore, because each automorphism $\sigma_j$ is
+additive ($\sigma_j(x_u-y_u)=\sigma_j(x_u)-\sigma_j(y_u)$), the matrix
+map $x\mapsto M_x$ satisfies $M_{x-y}=M_x-M_y$. Every row of $M_{x-y}$ is
+therefore the difference of the corresponding rows of $M_x$ and $M_y$,
+which implies
+\[
+ \rowsp_{\F_q}(M_{x-y})\subseteq U_x+U_y.
+\]
+
+Now fix a subset $S\subseteq \F_q^R$ with $|S|>q$ and a target
+coordinate $i\in [m]$. We prove~\eqref{eq:goal} in three steps:
+
+\medskip
+\noindent\textbf{Step 1: Finding a collision polynomial.}
+Consider the evaluation map $x\mapsto P_x(a_i)$ from $S$ to $\F_q$. Because
+$|S|>q=|\F_q|$, the pigeonhole principle yields two distinct sites
+$x,y\in S$ such that $P_x(a_i)=P_y(a_i)$. Define $h=x-y\in\F_q^R\setminus\{0\}$
+and consider the difference polynomial
+\[
+ P_h(Z) = P_x(Z)-P_y(Z) = \sum_{u=0}^{R-1} h_u Z^u.
+\]
+Because $x\ne y$, at least one coefficient $h_u$ is nonzero, so $P_h$ is
+a nonzero polynomial of degree at most $R-1<R$; moreover,
+$P_h(a_i)=P_x(a_i)-P_y(a_i)=0$.
+
+\medskip
+\noindent\textbf{Step 2: Locating a boundary root on the $\sigma_i$-orbit.}
+Let $O_i=\{\sigma_i^t(a_i) : 0\le t<\ell_i\}\subseteq D_i$ be the
+$\sigma_i$-orbit of $a_i$. By Lemma~\ref{lem:fields}, $O_i$ consists of
+$\ell_i\ge R$ pairwise distinct elements of $D_i$. On the other hand,
+because $P_h$ is nonzero and $\deg P_h\le R-1$, $P_h$ has at most $R-1$
+roots in $\F_q$. Since $|O_i|=\ell_i>R-1$, the orbit $O_i$ cannot consist
+entirely of roots of $P_h$. Starting from $t=0$ (where
+$P_h(\sigma_i^0(a_i))=P_h(a_i)=0$) and stepping backward along the cycle
+via $\sigma_i^{-t}(a_i)$, let $t_0\in\{1,\ldots,\ell_i-1\}$ be the
+smallest positive integer such that $P_h(\sigma_i^{-t_0}(a_i))\ne 0$.
+Setting $b=\sigma_i^{-(t_0-1)}(a_i)\in O_i\subseteq D_i$, the minimality
+of $t_0$ gives $P_h(b)=0$, whereas $\sigma_i^{-1}(b)=\sigma_i^{-t_0}(a_i)$
+satisfies
+\[
+ P_h(b)=0 \qquad\text{and}\qquad P_h(\sigma_i^{-1}(b))\ne 0.
+\]
+
+\medskip
+\noindent\textbf{Step 3: Isolating $e_i$ via weighted row combinations.}
+Form the linear combination $v=\sum_{u=0}^{R-1} b^u r_u\in\rowsp_{\F_q}(M_h)$,
+where $r_0,\ldots,r_{R-1}\in\F_q^m$ denote the rows of $M_h$. Since the
+$(u,j)$ entry of $M_h$ is $\sigma_j(h_u)$ and each $\sigma_j$ is a field
+automorphism (so $\sigma_j$ preserves both addition and multiplication,
+and satisfies $\sigma_j(\sigma_j^{-1}(b)^u)=b^u$), the $j$th coordinate of
+$v$ equals
+\begin{equation}\label{eq:isolate}
+ v_j = \sum_{u=0}^{R-1} b^u\sigma_j(h_u)
+ = \sum_{u=0}^{R-1} \sigma_j\!\bigl(\sigma_j^{-1}(b)^u\bigr)\sigma_j(h_u)
+ = \sigma_j\!\left(\sum_{u=0}^{R-1} h_u\bigl(\sigma_j^{-1}(b)\bigr)^u\right)
+ = \sigma_j\!\left(P_h(\sigma_j^{-1}(b))\right).
+\end{equation}
+We evaluate~\eqref{eq:isolate} in two cases:
+\begin{itemize}
+\item For every $j\ne i$, Lemma~\ref{lem:fields} guarantees that
+$\sigma_j$ fixes $D_i$ pointwise. Since $b\in D_i$, we have
+$\sigma_j(b)=b$ and hence $\sigma_j^{-1}(b)=b$. Substituting this into~\eqref{eq:isolate}
+gives
+\[
+ v_j = \sigma_j(P_h(b)) = \sigma_j(0) = 0.
+\]
+\item For $j=i$, we chose $b$ so that $P_h(\sigma_i^{-1}(b))\ne 0$. Because
+$\sigma_i$ is an automorphism of $\F_q$, its kernel is $\{0\}$, so
+\[
+ v_i = \sigma_i\!\left(P_h(\sigma_i^{-1}(b))\right) \ne 0.
+\]
+\end{itemize}
+Thus $v = v_i\,e_i$ with $v_i\ne 0$. Multiplying $v$ by $v_i^{-1}\in\F_q$
+shows that $e_i\in\rowsp_{\F_q}(M_h)\subseteq U_x+U_y$, which proves~\eqref{eq:goal}.
+
+\medskip
+Finally, to deduce the subspace conjecture, instantiate Theorem~\ref{thm:main}
+with $R=2$ and $Q=\max\{2,m\}$, and set $K=q^2$ so that $|\F_q^2|=K$.
+Then $K=q^2\ge Q^2\ge m^2$, and every subspace $U_x$ has dimension
+$\dim_{\F_q} U_x\le R=2$. Moreover, since $q\ge Q\ge 2$, we have
+$q^{4/3}=q\cdot q^{1/3}>q$, so $\ceil{K^{1-1/3}}=\ceil{q^{4/3}}>q$.
+Consequently, every subset $S\subseteq \F_q^2$ of size
+$|S|\ge\ceil{K^{1-1/3}}$ satisfies $|S|>q$, verifying the subspace
+conjecture with $d=2$ and $p=3$.
+\end{proof}
+
+\paragraph{The two-dimensional construction.}
+When $R=2$, the level sets $\{x\in \F_q^2 : P_x(a_i)=c\}$ ($c\in\F_q$)
+are parallel lines $x_0+a_i x_1=c$ in $\F_q^2$. A collision between two
+distinct sites on such a line yields $h=(h_0,h_1)\ne 0$ with
+$h_0+a_i h_1=0$. Since $\F_q$ has characteristic two ($-1=1$), we have
+$h_0=a_i h_1$, so $h=(a_i t,t)$ for $t=h_1\ne 0$. The matrix $M_h$ then
+has first row $(\sigma_j(a_i t))_{j\in[m]}$ and second row
+$(\sigma_j(t))_{j\in[m]}$. Adding $a_i$ times the second row to the
+first leaves
+\[
+ \sigma_j(a_i t) + a_i\sigma_j(t) = \bigl(\sigma_j(a_i)+a_i\bigr)\sigma_j(t)
+\]
+in column $j$, which vanishes for every $j\ne i$ (as $\sigma_j(a_i)=a_i$)
+and is nonzero at $j=i$ (as $\sigma_i(a_i)\ne a_i$ and $t\ne 0$). For
+larger $R$, the initial root $a_i$ may be preceded on its orbit by another
+root of $P_h$; choosing $b$ as in Step~2 handles precisely this
+phenomenon.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Impossibility for one-dimensional subspaces}\label{sec:width}
+
+Theorem~\ref{thm:main} settles the subspace conjecture affirmatively for
+every dimension bound $d\ge 2$ (specifically, taking $R=d$ gives $K=q^d$
+sites and requires $|S|>q=K^{1/d}$ survivors, which holds whenever
+$1-1/p > 1/d$). By contrast, the conjecture is false when $d=1$. In
+Section~\ref{sec:overview}, we saw that one-dimensional sites given by
+the linear forms $T(u)$ fail because $q^{r-1}$ sites on a coordinate
+hyperplane can hide a symbol $z_i$. Every one-dimensional scheme suffers
+from a similar bottleneck: because each site $x$ holds at most a single
+generator vector $v_x\in\F_q^m$, a pair of sites $x$ and $y$ can isolate
+$e_i\in U_x+U_y$ only if $v_x$ and $v_y$ agree on all coordinates
+outside $i$ while differing at coordinate~$i$. By an entropy and
+pigeonhole argument, one can always select a large subset of sites that
+agree on their most frequent $i$th coordinate among sites sharing the
+same remaining coordinates, preventing $e_i$ from ever being isolated.
+The following proposition formalizes this impossibility for \emph{every}
+family of one-dimensional subspaces over \emph{every} finite field.
+
+\begin{proposition}[One-dimensional sites]\label{prop:widthone}
+Let $m\ge 4$, let $s=\lfloor m/2\rfloor$, and let
+$U_1,\ldots,U_K\le \F_q^m$ be subspaces of dimension at most one over a
+finite field $\F_q$. Then there exist a coordinate $i\in [m]$ and a subset
+$S\subseteq [K]$ of at least $(K/8)^{1-1/s}$ sites such that
+$e_i\notin U_x+U_y$ for all $x,y\in S$. In particular, the subspace
+conjecture fails for $d=1$ and every fixed $p\ge 2$.
+\end{proposition}
+\begin{proof}
+If at least $K/2$ sites satisfy $U_x=\{0\}$, let $S$ consist of
+those sites and set $i=1$; then $U_x+U_y=\{0\}$ for all $x,y\in S$,
+and $|S|\ge K/2\ge (K/8)^{1-1/s}$ for every $K\ge 1$.
+
+Assume therefore that at least $K/2$ sites have $\dim_{\F_q} U_x=1$. Choose
+an $s$-element subset $I\subseteq [m]$ uniformly at random, and then
+choose uniformly at random a linear functional $\lambda:\F_q^m\to \F_q$
+vanishing on $\{e_i : i\in I\}$. For any site $x$ with
+$\dim_{\F_q} U_x=1$, fix a nonzero generator $u_x\in U_x$ and select one
+coordinate $k\in [m]$ with $(u_x)_k\ne 0$. Since $s\le m/2$, we have
+$\Pr[k\notin I]=1-s/m\ge 1/2$. Conditional on any subset $I$ not containing
+$k$, the values $\lambda(e_j)$ for $j\notin I$ are independent and
+uniform over $\F_q$, so $\lambda(u_x)$ is uniformly distributed over $\F_q$
+and hence nonzero with probability $1-1/q\ge 1/2$. Combining the two
+events gives $\Pr[\lambda(u_x)\ne 0]\ge 1/4$. By linearity of expectation,
+there exist $I$ and $\lambda$ for which the set
+$R_0=\{x\in [K] : \lambda(u_x)\ne 0\}$ has size $N=|R_0|\ge K/8$.
+
+For each $x\in R_0$, normalize its generator to
+$v_x=\lambda(u_x)^{-1}u_x$, so that $U_x=\F_q v_x$ and $\lambda(v_x)=1$.
+Let $X=v_x$ for an index $x$ drawn uniformly at random from $R_0$,
+counting repeated vectors according to their site multiplicities. Writing
+$H$ for Shannon entropy in natural logarithms and $X_{-i}$ for the tuple
+of all coordinates of $X$ other than $i$, we have $H(X)\le\log N$
+because $X$ is a function of the uniform random variable $x\in R_0$.
+Since conditioning cannot increase entropy, the chain rule gives
+\[
+  \sum_{i\in I} H(X_i\mid X_{-i})
+  \le \sum_{i=1}^{m} H(X_i\mid X_1,\ldots,X_{i-1})
+  = H(X)\le\log N.
+\]
+Averaging over the $s$ elements of $I$, we find a coordinate $i\in I$
+satisfying $H(X_i\mid X_{-i})\le (\log N)/s$.
+
+Partition $R_0$ into classes $F_w=\{x\in R_0 : (v_x)_{-i}=w\}$ indexed by
+$w\in\F_q^{m-1}$. Within each class $F_w$, retain all indices $x\in F_w$
+that attain the most frequent value of $(v_x)_i$, breaking ties arbitrarily
+once per class, and let $S\subseteq R_0$ be the union of the retained
+subsets across all classes. Any discrete distribution with entropy $h$ and
+atom masses $p_j$ has an atom of mass at least $e^{-h}$, because
+$h=\sum_j p_j\log(1/p_j)\ge -\log(\max_j p_j)$. Applying this bound
+within each class $F_w$ and using Jensen's inequality on the convex
+function $t\mapsto e^{-t}$, we obtain
+\[
+  \frac{|S|}{N}
+  \ge \sum_w \frac{|F_w|}{N}\exp\!\bigl(-H(X_i\mid X_{-i}=w)\bigr)
+  \ge \exp\!\bigl(-H(X_i\mid X_{-i})\bigr)
+  \ge N^{-1/s}.
+\]
+Thus $|S|\ge N^{1-1/s}\ge (K/8)^{1-1/s}$ (note that when $K<8$, the
+right-hand side is strictly less than $1\le |S|$).
+
+Suppose for contradiction that $e_i\in U_x+U_y$ for some $x,y\in S$,
+say $e_i=\alpha v_x+\beta v_y$ with $\alpha,\beta\in \F_q$. Applying
+$\lambda$ gives $0=\lambda(e_i)=\alpha+\beta$, so $\beta=-\alpha$
+and $e_i=\alpha(v_x-v_y)$. Since $e_i\ne 0$, we have $\alpha\ne 0$
+and $v_x-v_y=\alpha^{-1}e_i$, which implies $(v_x)_{-i}=(v_y)_{-i}$.
+Thus $x$ and $y$ belong to the same class $F_w$, so by construction
+$(v_x)_i=(v_y)_i$ as well. It follows that $v_x=v_y$ and
+$e_i=\alpha(v_x-v_y)=0$, a contradiction.
+
+Finally, for any fixed $p\ge 2$, choose $m\ge 4$ large enough that
+$s=\lfloor m/2\rfloor\ge 2p$ and $m^{1/p}\ge 8$. For every
+$K\ge m^2$, we have $1/p-1/s\ge 1/(2p)$, whence
+$K^{1/p-1/s}\ge m^{1/p}\ge 8>8^{1-1/s}$. Rearranging yields
+$(K/8)^{1-1/s}>K^{1-1/p}$, so the integer $|S|$ satisfies
+$|S|\ge\ceil{K^{1-1/p}}$. Hence the subspace conjecture fails for
+$d=1$.
+\end{proof}
+
+\section{From coordinate recovery to local edge tests}\label{sec:tests}
+
+In our reduction (Section~\ref{sec:graph}), we will construct a $K$-partite
+graph $H$ whose $K=q^R$ parts are indexed by the sites $x\in\F_q^R$.
+Each vertex in part $x$ will be a \emph{label} assigning values to the
+linear combinations in a site subspace $W_x\le\F_q^r$, and two labels in
+distinct parts $x$ and $y$ will be joined by an edge only if they pass a
+local consistency check and, whenever $e_i,e_j\in W_x+W_y$, their decoded
+values in color classes $i$ and $j$ are adjacent in the input graph $G$.
+Given a clique in $H$, we refer to the sites whose parts contain a vertex
+of the clique as the \emph{occupied sites}.
+
+To guarantee that any sufficiently large clique in $H$ certifies a
+multicolored $r$-clique in $G$, the site subspaces $W_x$ and local
+consistency checks must satisfy two requirements:
+\begin{enumerate}
+
+\item \textbf{Pairwise endpoint recovery:} For every pair of color
+classes $1\le i<j\le r$, some two occupied sites $x$ and $y$ must
+jointly expose both standard basis vectors $e_i$ and $e_j$ inside
+$W_x+W_y$, so that the edge between their labels corresponds to an
+adjacency test between color classes $i$ and $j$.
+
+\item \textbf{Global consistency:} The local linear assignments at all
+occupied sites must be restrictions of a single global linear map
+$T:\F_q^r\to\Pol$, ensuring that different pairs of occupied sites decode
+the same vertex $v_i\in V_i$ for each color class $i\in[r]$.
+\end{enumerate}
+
+Figure~\ref{fig:route} illustrates how these two ingredients combine.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!65,rounded corners=2pt,inner xsep=6pt,
+    inner ysep=5pt,align=center,font=\small,text width=4.6cm},
+  arr/.style={-{Stealth[length=4.5pt]},line width=0.55pt,draw=black!80}]
+\node[box] (geo) at (-2.8,0) {Two-site coordinate recovery\\Theorem~\ref{thm:main}};
+\node[box] (interp) at (2.8,0) {Polynomial interpolation\\at $r$ distinct sites};
+\node[box] (end) at (-2.8,-1.35) {Both endpoints recovered\\Lemma~\ref{lem:pair}};
+\node[box] (cons) at (2.8,-1.35) {One global assignment\\Lemma~\ref{lem:cons}};
+\node[box,text width=7cm] (sound) at (0,-2.85)
+  {Any $q+1$ vertices of an output clique\\certify a multicolored input clique};
+\draw[arr] (geo) -- (end);
+\draw[arr] (interp) -- (cons);
+\draw[arr] (end.south) -- (sound.150);
+\draw[arr] (cons.south) -- (sound.30);
+\end{tikzpicture}
+\caption{The two ingredients of soundness. Conversely, every multicolored
+clique induces compatible labels at all $q^R$ sites.}\label{fig:route}
+\end{figure}
+
+We first bridge the gap between recovering a single pair coordinate and
+recovering both of its endpoints. Theorem~\ref{thm:main} operates in an
+ambient space of dimension $m=\binom{r}{2}$, where each standard basis
+vector represents an unordered pair $\{i,j\}$ of color classes, whereas our
+edge consistency test requires recovering \emph{both} color vectors $e_i$
+and $e_j$ inside the same pairwise sum $W_x+W_y\le\F_q^r$. We achieve this
+by mapping each pair coordinate to its first and second endpoints
+separately and taking the sum of the two images at every site.
+
+\begin{lemma}[Recovery of both endpoints]\label{lem:pair}
+For all integers $r,R\ge 2$, one can deterministically construct a finite
+field $\F_q$ with $q\ge r$ and subspaces $W_x\le \F_q^r$ of dimension
+at most $2R$, indexed by $x\in \F_q^R$, with the following property: for
+every subset $S\subseteq \F_q^R$ with $|S|>q$ and every pair $1\le i<j\le r$,
+there exist distinct sites $x,y\in S$ such that $e_i,e_j\in W_x+W_y$.
+\end{lemma}
+\begin{proof}
+Set $m=\binom{r}{2}$ and $Q=r$, and invoke Theorem~\ref{thm:main} to
+obtain a finite field $\F_q$ with $q\ge r$ together with an indexed family
+of subspaces $(U_x)_{x\in\F_q^R}$ of $\F_q^m$, each satisfying
+$\dim_{\F_q} U_x\le R$. Identify the $m$ coordinates of $\F_q^m$ with
+the ordered pairs $(i,j)$ satisfying $1\le i<j\le r$, and write
+$\{f_{ij} : 1\le i<j\le r\}$ for the corresponding standard basis of
+$\F_q^m$.
+
+To project pair coordinates onto their individual color endpoints, define
+two $\F_q$-linear maps $\pi_1,\pi_2:\F_q^m\to \F_q^r$ by specifying their
+values on the basis vectors:
+\[
+  \pi_1(f_{ij})=e_i \qquad\text{and}\qquad \pi_2(f_{ij})=e_j
+  \qquad (1\le i<j\le r),
+\]
+and extending linearly to all of $\F_q^m$. For each site $x\in \F_q^R$,
+define the subspace
+\[
+  W_x = \pi_1(U_x) + \pi_2(U_x) \le \F_q^r.
+\]
+Since linear images cannot increase dimension, we have
+$\dim_{\F_q}\pi_1(U_x)\le\dim_{\F_q} U_x\le R$ and
+$\dim_{\F_q}\pi_2(U_x)\le\dim_{\F_q} U_x\le R$, whence
+\[
+  \dim_{\F_q} W_x \le \dim_{\F_q}\pi_1(U_x) + \dim_{\F_q}\pi_2(U_x) \le 2R.
+\]
+
+Now let $S\subseteq \F_q^R$ be any set of more than $q$ sites, and fix a
+pair of color indices $1\le i<j\le r$. By Theorem~\ref{thm:main} applied
+to the coordinate $(i,j)$, there exist distinct sites $x,y\in S$ such
+that $f_{ij}\in U_x+U_y$. Consequently, we may write $f_{ij}=u+v$ for
+some vectors $u\in U_x$ and $v\in U_y$. Applying $\pi_1$ to both sides
+yields
+\[
+  e_i = \pi_1(f_{ij}) = \pi_1(u) + \pi_1(v) \in \pi_1(U_x) + \pi_1(U_y) \subseteq W_x + W_y,
+\]
+and applying $\pi_2$ to the very same decomposition $f_{ij}=u+v$ yields
+\[
+  e_j = \pi_2(f_{ij}) = \pi_2(u) + \pi_2(v) \in \pi_2(U_x) + \pi_2(U_y) \subseteq W_x + W_y.
+\]
+Thus, a single pair of distinct sites $x,y\in S$ simultaneously exposes
+both $e_i$ and $e_j$ inside $W_x+W_y$.
+\end{proof}
+
+\subsection{Agreement by interpolation}\label{sec:agree}
+
+Requiring local linear maps merely to agree on pairwise intersections
+$W_x\cap W_y$ does not guarantee a global linear extension. For example,
+on the three lines in $\F_q^2$ spanned by $e_1$, $e_2$, and $e_1+e_2$,
+assigning the values $0$, $0$, and $1$ to these respective generators
+yields maps that agree on every pairwise intersection (each being $\{0\}$),
+yet no linear map on $\F_q^2$ extends all three.
+
+To enforce global consistency across any $r$ or more occupied sites, we
+represent the $r$ chosen vertices of $G$ as polynomials $p_1,\ldots,p_r$
+in $\Pol=E[Z]_{<r}$ (where $E\supseteq\F_q$ is a finite extension field
+large enough to contain distinct evaluation points for all $K$ sites) and
+assign each site $x$ a distinct evaluation point $s_x\in E$, called the
+\emph{tag} of site $x$. Instead of storing only a local linear map
+$B_x:W_x\to\Pol$, a label at site $x$ also records a vector
+$g_x=(g_x[1],\ldots,g_x[r])\in E^r$ of claimed values for
+$(p_1(s_x),\ldots,p_r(s_x))$ at its own tag $s_x$. Whenever site $y$ is
+checked against site $x$, we verify that evaluating $B_y(u)\in\Pol$ at
+$s_x$ matches the linear combination $g_x\cdot u=\sum_{i=1}^r g_x[i]u_i$.
+Because any $r$ occupied sites supply $r$ distinct tags $s_{x_1},\ldots,s_{x_r}$,
+Lagrange interpolation uniquely reconstructs the polynomials
+$p_1,\ldots,p_r$ and forces every $B_y$ to agree with the resulting
+global map $T$.
+
+\begin{definition}[Local labels and evaluation test]\label{def:labels}
+Let $\F_q\subseteq E$ be finite fields, let $r\ge 1$, and let
+$W_x\le \F_q^r$ be indexed subspaces equipped with fixed ordered bases.
+Assign each site $x$ a distinct element $s_x\in E$, called its \emph{tag},
+and set $\Pol=E[Z]_{<r}$. A \emph{label} at site $x$ is a pair
+$(B_x,g_x)$ consisting of an $\F_q$-linear map $B_x:W_x\to\Pol$ and a
+vector $g_x=(g_x[1],\ldots,g_x[r])\in E^r$. For an ordered pair $(x,y)$
+of sites with labels $(B_x,g_x)$ and $(B_y,g_y)$, the \emph{evaluation test}
+requires that
+\begin{equation}\label{eq:test}
+  B_y(u)(s_x)=g_x\cdot u
+  \qquad\text{for every basis vector } u \text{ of } W_y,
+\end{equation}
+where $g_x\cdot u=\sum_{i=1}^r g_x[i]u_i\in E$. By $\F_q$-linearity of
+both sides, this condition is equivalent to $B_y(u)(s_x)=g_x\cdot u$
+holding for all $u\in W_y$. The same rule defines the self-test at
+$(x,x)$.
+\end{definition}
+
+Lagrange interpolation now ensures that any $r$ mutually consistent sites
+pin down a single global linear map $T:\F_q^r\to\Pol$.
+
+\begin{lemma}[Agreement from $r$ tags]\label{lem:cons}
+In the setting of Definition~\ref{def:labels}, every $\F_q$-linear map
+$T:\F_q^r\to\Pol$ induces labels $(B_x,g_x)$ with $B_x=T|_{W_x}$ at
+all sites $x$ that pass every evaluation test. Conversely, let $S$ be a
+set of at least $r$ sites, each carrying one label $(B_x,g_x)$. If
+the evaluation test~\eqref{eq:test} passes for all $(x,y)\in S^2$
+(including the self-tests $x=y$), then there exists an $\F_q$-linear map
+$T:\F_q^r\to\Pol$ such that $B_y=T|_{W_y}$ for every $y\in S$.
+\end{lemma}
+\begin{proof}
+In the forward direction, set $B_x=T|_{W_x}$ and define $g_x\in E^r$ by
+$g_x[i]=T(e_i)(s_x)$ for $i\in [r]$. For any vector
+$u=\sum_{i=1}^r u_i e_i\in W_y$ with $u_i\in \F_q$, $\F_q$-linearity of $T$
+gives $B_y(u)(s_x)=T(u)(s_x)=\sum_{i=1}^r u_i T(e_i)(s_x)=g_x\cdot u$,
+so every evaluation test passes.
+
+Conversely, choose $r$ distinct sites $x_1,\ldots,x_r\in S$. Since the
+tags $s_{x_1},\ldots,s_{x_r}\in E$ are distinct, Lagrange interpolation
+over $E$ provides, for each $i\in [r]$, a unique polynomial
+$p_i\in\Pol=E[Z]_{<r}$ satisfying $p_i(s_{x_j})=g_{x_j}[i]$ for all
+$j\in [r]$. Define the $\F_q$-linear map $T:\F_q^r\to\Pol$ by
+$T(u)=\sum_{i=1}^r u_i p_i$. For any site $y\in S$ and any basis
+vector $u$ of $W_y$, passing the evaluation test at $(x_j,y)$ yields
+\[
+  B_y(u)(s_{x_j})
+  = g_{x_j}\cdot u
+  = \sum_{i=1}^r u_i p_i(s_{x_j})
+  = T(u)(s_{x_j})
+  \qquad (1\le j\le r).
+\]
+Because $B_y(u)$ and $T(u)$ both have degree less than $r$ and agree
+at $r$ distinct points of $E$, they are equal as polynomials. Since
+this holds for every basis vector $u$ of $W_y$, $\F_q$-linearity implies
+$B_y=T|_{W_y}$.
+\end{proof}
+
+\section{Polynomial-factor inapproximability of parameterized \texorpdfstring{$k$}{k}-Clique}\label{sec:graph}
+
+We now assemble the ingredients from Sections~\ref{sec:proof} and~\ref{sec:tests}
+into our deterministic gap reduction from multicolored $r$-Clique, and deduce
+Theorem~\ref{thm:hard}.
+
+\begin{theorem}[Deterministic gap reduction]\label{thm:gap}
+For every fixed integer $R\ge 2$, there is a deterministic algorithm
+that takes an $r$-partite graph $G$ on $n\ge 1$ vertices with
+$r\ge 2$ and constructs a $K$-partite graph $H$, where $K=q^R$ and
+the prime power $q=q(r,R)\ge r$ depends only on $r$ and $R$. If $G$
+contains a multicolored $r$-clique, then $\omega(H)=K$; otherwise
+$\omega(H)\le q$. Moreover, there exist computable functions $f_R$ and
+$h_R$ such that $H$ has at most $f_R(r)n^{2R+1}$ vertices and can be
+constructed in time $h_R(r)n^{O(R+1)}$, with an absolute constant in the
+exponent.
+\end{theorem}
+
+\begin{proof}
+Construct $\F_q$ and the subspaces $W_x\le \F_q^r$ ($x\in \F_q^R$) via
+Lemma~\ref{lem:pair}, fixing an ordered basis for each $W_x$. Let $w$
+be the smallest integer satisfying $w\ge R$ and $q^{wr}\ge n$, and let
+$E=\F_{q^w}$ be the degree-$w$ extension of $\F_q$. Since
+$|E|=q^w\ge q^R=K$, we may assign distinct tags $s_x\in E$ to the
+$K$ sites $x\in \F_q^R$. Similarly, since $|\Pol|=|E|^r=q^{wr}\ge n$, we
+may assign distinct polynomials $p_v\in\Pol$ to the vertices $v\in V(G)$.
+For each pair $1\le i<j\le r$, record the set of allowed edge label pairs
+\begin{equation}\label{eq:edgetable}
+  \mathcal{E}_{ij}
+  = \bigl\{(p_v,p_{v'}) : v\in V_i,\ v'\in V_j,\text{ and } \{v,v'\}\in E(G)\bigr\}.
+\end{equation}
+
+\smallskip\noindent\emph{Construction of $H$.}
+For each site $x\in \F_q^R$, form an independent set (part) $V_x(H)$
+consisting of all labels $(B_x,g_x)$ from Definition~\ref{def:labels}
+that pass the self-test at $(x,x)$. Join a label $(B_x,g_x)\in V_x(H)$
+and a label $(B_y,g_y)\in V_y(H)$ in distinct parts $x\ne y$ by an edge
+precisely when all three of the following conditions hold:
+\begin{enumerate}
+\item The evaluation tests~\eqref{eq:test} pass at both $(x,y)$ and
+      $(y,x)$.
+\item The linear maps $B_x$ and $B_y$ agree on $W_x\cap W_y$. In
+      this case, they uniquely determine an $\F_q$-linear map
+      $B_{xy}:W_x+W_y\to\Pol$ given by $B_{xy}(u+v)=B_x(u)+B_y(v)$
+      for $u\in W_x$ and $v\in W_y$, independent of the decomposition.
+\item For every pair $1\le i<j\le r$ such that $e_i,e_j\in W_x+W_y$,
+      we have $(B_{xy}(e_i),B_{xy}(e_j))\in\mathcal{E}_{ij}$.
+\end{enumerate}
+
+\smallskip\noindent\emph{Completeness.}
+Suppose $G$ contains a multicolored clique $\{v_1,\ldots,v_r\}$ with
+$v_i\in V_i$. Define the $\F_q$-linear map $T:\F_q^r\to\Pol$ by
+$T(e_i)=p_{v_i}$ for $i\in [r]$. By Lemma~\ref{lem:cons}, $T$
+induces labels $(B_x,g_x)$ with $B_x=T|_{W_x}$ at all $K$ sites that
+pass all self-tests and cross-evaluation tests. For distinct sites $x$
+and $y$, the maps $B_x$ and $B_y$ both restrict $T$, so they agree on
+$W_x\cap W_y$ and induce $B_{xy}=T|_{W_x+W_y}$. Whenever
+$e_i,e_j\in W_x+W_y$ with $i<j$, we have
+$(B_{xy}(e_i),B_{xy}(e_j))=(p_{v_i},p_{v_j})\in\mathcal{E}_{ij}$
+by~\eqref{eq:edgetable}. Thus the $K$ chosen labels form a clique of size
+$K$ in $H$. Since $H$ is $K$-partite, $\omega(H)=K$.
+
+\smallskip\noindent\emph{Soundness.}
+Suppose conversely that $H$ contains a clique of size $q+1$. Because
+each part $V_x(H)$ is an independent set, the vertices of this clique
+occupy a set $S\subseteq \F_q^R$ of $q+1$ distinct sites. Since
+$|S|=q+1>r$, Lemma~\ref{lem:cons} applies to the labels in the clique and
+yields an $\F_q$-linear map $T:\F_q^r\to\Pol$ satisfying $B_y=T|_{W_y}$
+for every $y\in S$.
+
+Now consider any pair $1\le i<j\le r$. Since $|S|=q+1>q$,
+Lemma~\ref{lem:pair} provides distinct sites $x,y\in S$ with
+$e_i,e_j\in W_x+W_y$. By condition~2 of adjacency in $H$, the induced
+map $B_{xy}$ coincides with $T$ on $W_x+W_y$, so condition~3 yields
+\[
+  (T(e_i),T(e_j)) = (B_{xy}(e_i),B_{xy}(e_j)) \in \mathcal{E}_{ij}.
+\]
+Because $r\ge 2$, every index $i\in [r]$ belongs to at least one pair
+$(i,j)$ with $i<j$ or $(j,i)$ with $j<i$. From~\eqref{eq:edgetable},
+it follows that $T(e_i)=p_{v_i}$ for some vertex $v_i\in V_i$. Because
+the polynomials $(p_v)_{v\in V(G)}$ are pairwise distinct, $v_i$ is
+uniquely determined by $T(e_i)$, independently of which partner index was
+used. Then $(p_{v_i},p_{v_j})=(T(e_i),T(e_j))\in\mathcal{E}_{ij}$ for
+all $1\le i<j\le r$, so $\{v_1,\ldots,v_r\}$ is a multicolored $r$-clique
+in $G$. Contrapositively, if $G$ has no multicolored $r$-clique (including
+when $n<r$), then $\omega(H)\le q$.
+
+\smallskip\noindent\emph{Size and uniform running time.}
+Let $A=|\Pol|=q^{wr}$. If $w=R$, then $A=q^{Rr}=K^r$. If $w>R$,
+then minimality of $w$ implies $q^{(w-1)r}<n$, so $A<q^r n$. Because
+$n\ge 1$, in both cases we have
+\begin{equation}\label{eq:size}
+  A \le \max\{K^r, q^r n\} \le \max\{K^r, q^r\}\,n.
+\end{equation}
+For each site $x\in \F_q^R$, since $\dim_{\F_q} W_x\le 2R$, the linear map
+$B_x:W_x\to\Pol$ is determined by at most $2R$ polynomials in $\Pol$,
+while $g_x\in E^r$ has $|E|^r=A$ possible values. Hence
+$|V_x(H)|\le A^{2R}\cdot A=A^{2R+1}$, and summing over all $K$ parts
+gives $|V(H)|\le K A^{2R+1}\le f_R(r)n^{2R+1}$ by~\eqref{eq:size}, where
+$f_R(r)=K\bigl(\max\{K^r,q^r\}\bigr)^{2R+1}$ is computable from $r$
+and $R$.
+
+Finally, the field $\F_q$ and the subspaces $W_x$ depend only on $r$
+and $R$ and are deterministically computable. To construct $E=\F_{q^w}$
+uniformly, enumerate monic polynomials of degree $w$ over $\F_q$ until
+finding one that is irreducible, testing each candidate by trial division
+against monic polynomials of degree at most $\lfloor w/2\rfloor$. There
+are $q^w$ candidates and $O(q^{w/2})$ trial divisors per candidate, with
+polynomial arithmetic taking $\operatorname{poly}(w,\log q)$ time; thus
+$E$ is constructed in $\operatorname{poly}(|E|)$ time, where
+$|E|=A^{1/r}\le \max\{K,q\}n^{1/r}$. Sort each edge table
+$\mathcal{E}_{ij}$ lexicographically so that membership queries take
+$O(\log n)$ time. Enumerating all candidate labels $(B_x,g_x)$ in
+coefficient representation, computing bases and decompositions for
+$W_x\cap W_y$ and $W_x+W_y$ via Gaussian elimination over $\F_q$, and
+identifying the standard basis vectors $e_i$ belonging to $W_x+W_y$
+take $\operatorname{poly}(r,R,w,\log q)$ time per pair of sites. Checking
+all pairs of vertices in $H$ therefore runs in
+$O\bigl(|V(H)|^2\cdot\operatorname{poly}(r,R,w,\log q)\log n\bigr)
+=h_R(r)n^{O(R+1)}$ time for a computable function $h_R$.
+\end{proof}
+
+We are now ready to prove our main complexity result.
+
+\begin{proof}[Proof of Theorem~\ref{thm:hard}]
+Given an ordinary parameterized $r$-Clique instance $(G_0,r)$, create
+$r$ color copies of each vertex of $G_0$ and connect copies in distinct
+color classes whenever their original vertices are adjacent in $G_0$.
+Because $G_0$ is loopless, every multicolored $r$-clique in the resulting
+$r$-partite graph $G$ selects $r$ distinct, pairwise adjacent vertices
+of $G_0$. Trivial instances with $r<2$ or $V(G_0)=\emptyset$ can be
+decided immediately and mapped to fixed yes or no instances of the promise
+problem.
+
+Fix an integer $R>1/\varepsilon$ and apply Theorem~\ref{thm:gap} to
+$G$. On a yes instance, $\omega(H)=K$; on a no instance,
+$\omega(H)\le q<q^{R\varepsilon}=K^\varepsilon$. For fixed $R$, both
+the output parameter $K=q(r,R)^R$ and the parameter-dependent factor
+$h_R(r)$ in the running time depend computably only on $r$. Since exact
+parameterized $k$-Clique is $\Wone$-complete~\cite{DF}, the
+$(K^\varepsilon,K)$-gap $k$-Clique problem on $K$-partite graphs is
+$\Wone$-hard under deterministic $\FPT$ reductions. Finally, by
+Definition~\ref{def:fptapprox}, a deterministic $K^{1-\varepsilon}$-factor
+$\FPT$ approximation algorithm for parameterized $k$-Clique would
+solve the $(\ceil{K^\varepsilon},K)$-gap $k$-Clique problem in
+$\FPT$ time, implying $\FPT=\Wone$.
+\end{proof}
+
+\paragraph{Scope and open questions.}
+Theorem~\ref{thm:hard} holds separately for each fixed constant
+$0<\varepsilon<1$. Total $\FPT$ inapproximability would further rule
+out every computable unbounded nondecreasing guarantee $g(K)\le K$,
+including functions growing slower than every positive power of $K$. In
+Theorem~\ref{thm:gap}, the parameter $R$ appears in the exponent of
+$n$ because each local map $B_x$ is specified by up to $2R$
+polynomials in $\Pol$; allowing $R$ to grow with the source parameter
+$r$ would therefore require a more compact representation of local
+labels. Two natural open problems remain: first, whether the field size
+$q$ in Theorem~\ref{thm:main} can be reduced from doubly exponential in
+$m$ to $\operatorname{poly}(m)$; and second, whether $k$-Clique
+admits total $\FPT$ inapproximability ($k^{1-o(1)}$) under
+$\FPT\ne\Wone$.
+
+\section{Timeline and AI Disclosure}\label{sec:disclosure}
+
+The conceptual development and mathematical proofs in this paper evolved
+over a multi-year research program, with assistance from large language
+models during the formalization, proof discovery, and exposition stages:
+
+\begin{itemize}
+\item Vague ideas of the subspace conjecture were first identified during
+      a previous project of the first and second authors~\cite{CFLL} in
+      2021--2022.
+\item The limitation of dimension one was identified in follow-up work
+      during 2023--2025, where lifting the construction to dimension two
+      using Reed--Muller codes was proposed.
+\item The project resumed in 2026: an informal version of the subspace
+      conjecture was introduced in May 2026, and the formal version---assisted
+      by OpenAI's GPT~6.0 Astra---was proposed in September 2026.
+\item On 20 November 2026 (UTC+02:00), the formal subspace conjecture was
+      given to OpenAI's GPT~6.2 Astra with the intention of searching for
+      further consequences beyond the polynomial-factor inapproximability
+      of parameterized $k$-Clique; unexpectedly, the model returned a
+      complete mathematical proof of the conjecture instead. The earliest
+      verified project note records the conjecture as proved by 15:17:08
+      Sofia BG time (13:17:08 UTC) on 20 November 2026.
+\item The mathematical exposition and final write-up of this manuscript
+      were assisted and polished using Google's Gemini Hydrogen~4.0, as
+      ChatGPT proved poorly suited to mathematical writing.
+\end{itemize}
+
+All mathematical proofs, derivations, and text generated or assisted by
+large language models were independently checked and validated by the
+human authors, who assume full responsibility for the correctness and
+presentation of all results in this manuscript.
+
+\Needspace{15\baselineskip}
+\begin{thebibliography}{10}
+\small
+\bibitem{Ant26}
+Anthropic.
+A $2^{o(n)}$-time algorithm for $3$-SAT.
+Preprint, October 2026.
+
+\bibitem{CCK}
+P.~Chalermsook, M.~Cygan, G.~Kortsarz, B.~Laekhanukit, P.~Manurangsi,
+D.~Nanongkai, and L.~Trevisan.
+From Gap-Exponential Time Hypothesis to fixed parameter tractable
+inapproximability: Clique, Dominating Set, and more.
+\emph{SIAM Journal on Computing}, 49(4):772--810, 2020.
+\doi{10.1137/18M1166869}.
+
+\bibitem{CFLL}
+Y.~Chen, Y.~Feng, B.~Laekhanukit, and Y.~Liu.
+Simple combinatorial construction of the $k^{o(1)}$-lower bound for
+approximating the parameterized $k$-Clique.
+In \emph{Symposium on Simplicity in Algorithms (SOSA)}, pp.~263--280, 2025.
+\doi{10.1137/1.9781611978315.21}.
+Full version: \href{https://arxiv.org/abs/2304.07516}{arXiv:2304.07516}.
+
+\bibitem{DF}
+R.~G. Downey and M.~R. Fellows.
+Fixed-parameter tractability and completeness II: On completeness for
+$\Wone$. \emph{Theoretical Computer Science}, 141(1--2):109--131, 1995.
+\doi{10.1016/0304-3975(94)00097-3}.
+
+\bibitem{KK}
+Karthik C.~S. and S.~Khot.
+Almost polynomial factor inapproximability for parameterized $k$-Clique.
+In \emph{Computational Complexity Conference (CCC)}, LIPIcs 234,
+article 6, pp.~1--21, 2022. \doi{10.4230/LIPIcs.CCC.2022.6}.
+
+\bibitem{MSH}
+Karthik C.~S. and S.~Khot.
+Maximum Span Hypothesis: A potentially weaker assumption than Gap-ETH
+for parameterized complexity.
+In \emph{ACM--SIAM Symposium on Discrete Algorithms (SODA)},
+pp.~3696--3727, 2025. \doi{10.1137/1.9781611978322.123}.
+
+\bibitem{Lin}
+B.~Lin. Constant approximating $k$-Clique is $\Wone$-hard.
+In \emph{ACM Symposium on Theory of Computing (STOC)},
+pp.~1749--1756, 2021. \doi{10.1145/3406325.3451016}.
+
+\bibitem{LRSW}
+B.~Lin, X.~Ren, Y.~Sun, and X.~Wang.
+Improved hardness of approximating $k$-Clique under ETH.
+In \emph{IEEE Symposium on Foundations of Computer Science (FOCS)},
+pp.~285--306, 2023. \doi{10.1109/FOCS57990.2023.00025}.
+
+\bibitem{Ope26}
+OpenAI.
+The Exponential Time Hypothesis is false.
+Preprint, October 2026.
+\href{https://github.com/openai/math}{github.com/openai/math}.
+
+\bibitem{TYB}
+I.~Tamo, M.~Ye, and A.~Barg.
+The repair problem for Reed--Solomon codes: Optimal repair of single and
+multiple erasures with almost optimal node size.
+\emph{IEEE Transactions on Information Theory}, 65(5):2673--2695, 2019.
+\doi{10.1109/TIT.2018.2884075}.
+\end{thebibliography}
+\end{document}
