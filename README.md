@@ -20,4 +20,4 @@ We resolve a finite-geometric subspace conjecture via Frobenius-twisted polynomi
 ### LaTeX Manuscript
 Compile twice with `pdflatex` or run `latexmk`:
 ```bash
-latexmk -pdf main.tex
+latexmk -pdf subspace-k-clique-v3.tex
